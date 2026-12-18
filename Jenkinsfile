@@ -1,13 +1,22 @@
 pipeline {
-    agent {
-        docker { image 'node:24' }
-    }
+    agent any
 
     stages {
+        stage('Install') {
+            steps {
+                sh 'docker run --rm -u "$(id -u):$(id -g)" -e npm_config_cache=/tmp/.npm -v "$WORKSPACE:/usr/app" -w /usr/app node:24-alpine npm install'
+            }
+        }
+
         stage('Unit Test') {
             steps {
-                sh 'npm install'
-                sh 'node --test'
+                sh 'docker run --rm -v "$WORKSPACE:/usr/app" -w /usr/app node:24-alpine node --test'
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                sh 'docker build -t cs406bkk26-final:${BUILD_NUMBER} .'
             }
         }
     }
